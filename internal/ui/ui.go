@@ -10,7 +10,7 @@ import (
 var (
 	banner  = color.New(color.FgCyan)
 	title   = color.New(color.FgGreen, color.Bold)
-	label   = color.New(color.FgHiWhite, color.Bold)
+	label   = color.New(color.Bold)
 	would   = color.New(color.FgRed, color.Bold)
 	freeing = color.New(color.FgGreen, color.Bold)
 	success = color.New(color.FgBlue, color.Bold)
