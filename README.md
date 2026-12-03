@@ -31,10 +31,20 @@ Squeaky finds and removes stale package caches, orphaned packages, old journal l
 git clone https://github.com/jcstr/squeaky.git
 cd squeaky
 make build
-sudo make install
+sudo install -Dm755 squeaky /usr/local/bin/squeaky
+make clean
 ```
 
-### From AUR
+> **Note:** Building before `sudo` avoids `go: command not found` on systems where `sudo` resets `PATH` (for example, Debian/Ubuntu with Go installed in `/usr/local/go/bin`).
+>
+> For a user-local install without `sudo` (works for `squeaky dry`; `squeaky clean` needs `squeaky` on root's `PATH`):
+> ```bash
+> make build
+> install -Dm755 squeaky ~/.local/bin/squeaky
+> make clean
+> ```
+
+### From AUR (Arch Linux)
 
 ```
 paru -S squeaky
@@ -49,8 +59,11 @@ squeaky dry
 # Actually clean
 squeaky clean
 
-# Skip specific cleaners
-squeaky clean --skip "Pacman Cache,Journal Logs"
+# Skip specific cleaners (e.g. "Pacman Cache" on Arch, "APT Cache" on Debian/Ubuntu)
+squeaky clean --skip "APT Cache,Journal Logs"
+
+# Try without installing
+go run . dry
 
 # Verbose output (show individual files)
 squeaky dry -v
