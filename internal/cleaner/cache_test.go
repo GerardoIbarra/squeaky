@@ -2,6 +2,7 @@ package cleaner
 
 import (
 	"os"
+	"os/user"
 	"path/filepath"
 	"testing"
 	"time"
@@ -61,5 +62,46 @@ func TestUserCacheClean(t *testing.T) {
 	// Verify file was deleted
 	if _, err := os.Stat(oldFile); !os.IsNotExist(err) {
 		t.Error("old file should have been deleted")
+	}
+}
+
+func TestUserCacheRespectsSudoUser(t *testing.T) {
+	sudoHome := t.TempDir()
+	rootHome := t.TempDir()
+	t.Setenv("HOME", rootHome)
+	t.Setenv("SUDO_USER", "alice")
+
+	origLookup := lookupUser
+	defer func() { lookupUser = origLookup }()
+	lookupUser = func(username string) (*user.User, error) {
+		if username == "alice" {
+			return &user.User{Username: "alice", HomeDir: sudoHome}, nil
+		}
+		return nil, user.UnknownUserError(username)
+	}
+
+	cacheDir := filepath.Join(sudoHome, ".cache")
+	if err := os.MkdirAll(cacheDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	oldFile := filepath.Join(cacheDir, "old.dat")
+	if err := os.WriteFile(oldFile, []byte("12345"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	oldTime := time.Now().AddDate(0, 0, -45)
+	if err := os.Chtimes(oldFile, oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+
+	c := NewUserCacheCleaner(30)
+	result, err := c.Analyze()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.ItemsFound != 1 {
+		t.Errorf("ItemsFound = %d, want 1", result.ItemsFound)
+	}
+	if result.SpaceSaved != 5 {
+		t.Errorf("SpaceSaved = %d, want 5", result.SpaceSaved)
 	}
 }

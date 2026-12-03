@@ -3,10 +3,15 @@ package config
 import (
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 
 	"go.yaml.in/yaml/v3"
 )
+
+// lookupUser resolves a username to a user record.
+// It is a package-level variable so tests can replace it with a fake.
+var lookupUser = user.Lookup
 
 // Config holds all user-configurable thresholds.
 type Config struct {
@@ -35,10 +40,7 @@ func Load(path string) (*Config, error) {
 	cfg := DefaultConfig()
 
 	if path == "" {
-		configDir, err := os.UserConfigDir()
-		if err == nil {
-			path = filepath.Join(configDir, "squeaky", "squeaky.yaml")
-		}
+		path = defaultConfigPath()
 	}
 
 	if path == "" {
@@ -58,4 +60,17 @@ func Load(path string) (*Config, error) {
 	}
 
 	return cfg, nil
+}
+
+func defaultConfigPath() string {
+	if sudoUser := os.Getenv("SUDO_USER"); sudoUser != "" && sudoUser != "root" {
+		if u, err := lookupUser(sudoUser); err == nil && u.HomeDir != "" {
+			return filepath.Join(u.HomeDir, ".config", "squeaky", "squeaky.yaml")
+		}
+	}
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(configDir, "squeaky", "squeaky.yaml")
 }

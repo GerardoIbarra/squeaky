@@ -3,9 +3,14 @@ package cleaner
 import (
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 	"time"
 )
+
+// lookupUser resolves a username to a user record.
+// It is a package-level variable so tests can replace it with a fake.
+var lookupUser = user.Lookup
 
 // UserCacheCleaner removes old files from ~/.cache.
 type UserCacheCleaner struct {
@@ -21,6 +26,11 @@ func (c *UserCacheCleaner) Name() string {
 }
 
 func (c *UserCacheCleaner) cacheDir() (string, error) {
+	if sudoUser := os.Getenv("SUDO_USER"); sudoUser != "" && sudoUser != "root" {
+		if u, err := lookupUser(sudoUser); err == nil && u.HomeDir != "" {
+			return filepath.Join(u.HomeDir, ".cache"), nil
+		}
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("cannot determine home directory: %w", err)
