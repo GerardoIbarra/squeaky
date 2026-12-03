@@ -9,14 +9,14 @@
          ▀▀
 ```
 
-## Keep your Arch Linux clean.
+## Keep your Linux system clean.
 
-Squeaky finds and removes stale package caches, orphaned packages, old journal logs, and crusty temp files — safely, with a dry-run-first approach.
+Squeaky finds and removes stale package caches, orphaned packages, old journal logs, and crusty temp files on Arch Linux and Debian-based distros — safely, with a dry-run-first approach.
 
 ## Features
 
-- **Pacman Cache** — removes old package versions (keeps last 2 by default)
-- **Orphaned Packages** — detects and removes packages no longer needed as dependencies
+- **Package Cache** — removes old pacman package versions on Arch (`paccache`, keeps last 2 by default) or cached `.deb` packages on Debian/Ubuntu (`apt-get autoclean` / `clean`)
+- **Orphaned Packages** — detects and removes packages no longer needed as dependencies (`pacman -Qdtq` / `apt-get autoremove`)
 - **User Cache** — cleans `~/.cache` files older than 30 days
 - **Journal Logs** — vacuums systemd journal logs older than 2 weeks
 - **Temp Files** — removes stale `/tmp` files older than 7 days
@@ -75,8 +75,8 @@ See [`squeaky.example.yaml`](squeaky.example.yaml) for all options.
 
 ## Requirements
 
-- Arch Linux
-- `pacman-contrib` (for `paccache`)
+- **Arch Linux** (or derivatives): `pacman-contrib` (for `paccache`)
+- **Debian / Ubuntu** (or derivatives): `apt-get`
 - `sudo` (for system-level cleanup)
 
 ## License
