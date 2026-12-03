@@ -8,6 +8,7 @@ import (
 
 	"github.com/jcstr/squeaky/internal/cleaner"
 	"github.com/jcstr/squeaky/internal/config"
+	"github.com/jcstr/squeaky/internal/ui"
 )
 
 var (
@@ -50,6 +51,53 @@ func buildCleaners(cfg *config.Config) []cleaner.Cleaner {
 	)
 
 	return allCleaners
+}
+
+func runCleaners(allCleaners []cleaner.Cleaner, skipSet map[string]bool, dryRun bool) []*cleaner.Result {
+	var results []*cleaner.Result
+
+	for _, c := range allCleaners {
+		if skipSet[c.Name()] {
+			results = append(results, &cleaner.Result{
+				Name:       c.Name(),
+				Skipped:    true,
+				SkipReason: "skipped by user",
+			})
+			continue
+		}
+
+		ui.Header(c.Name())
+
+		var (
+			result *cleaner.Result
+			err    error
+		)
+		if dryRun {
+			result, err = c.Analyze()
+		} else {
+			result, err = c.Clean()
+		}
+
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "    error: %v\n", err)
+			results = append(results, &cleaner.Result{
+				Name:  c.Name(),
+				Error: err,
+			})
+			continue
+		}
+
+		ui.PrintResult(result)
+		if verbose && len(result.Details) > 0 {
+			for _, d := range result.Details {
+				fmt.Printf("      %s\n", d)
+			}
+		}
+
+		results = append(results, result)
+	}
+
+	return results
 }
 
 func Execute() {

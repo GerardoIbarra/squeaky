@@ -2,11 +2,9 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 
-	"github.com/jcstr/squeaky/internal/cleaner"
 	"github.com/jcstr/squeaky/internal/config"
 	"github.com/jcstr/squeaky/internal/ui"
 )
@@ -45,42 +43,9 @@ func runDry(cmd *cobra.Command, args []string) error {
 	ui.Banner()
 	ui.DryRunBanner()
 
-	var results []*cleaner.Result
-
-	for _, c := range allCleaners {
-		if skipSet[c.Name()] {
-			results = append(results, &cleaner.Result{
-				Name:       c.Name(),
-				Skipped:    true,
-				SkipReason: "skipped by user",
-			})
-			continue
-		}
-
-		ui.Header(c.Name())
-
-		var result *cleaner.Result
-		result, err = c.Analyze()
-
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "    error: %v\n", err)
-			results = append(results, &cleaner.Result{
-				Name:  c.Name(),
-				Error: err,
-			})
-			continue
-		}
-
-		ui.PrintResult(result)
-		if verbose && len(result.Details) > 0 {
-			for _, d := range result.Details {
-				fmt.Printf("      %s\n", d)
-			}
-		}
-
-		results = append(results, result)
-	}
+	results := runCleaners(allCleaners, skipSet, true)
 
 	ui.Summary(results, true)
+	ui.DryRunHint()
 	return nil
 }

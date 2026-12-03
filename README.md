@@ -56,8 +56,11 @@ paru -S squeaky
 # See what would be cleaned (dry-run, safe)
 squeaky dry
 
-# Actually clean
+# Actually clean (shows preview and asks for confirmation)
 squeaky clean
+
+# Clean without confirmation prompt
+squeaky clean -y
 
 # Skip specific cleaners (e.g. "Pacman Cache" on Arch, "APT Cache" on Debian/Ubuntu)
 squeaky clean --skip "APT Cache,Journal Logs"
