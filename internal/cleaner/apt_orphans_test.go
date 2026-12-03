@@ -91,6 +91,55 @@ func TestAptOrphanAnalyzeAndClean(t *testing.T) {
 	}
 }
 
+func TestAptOrphanAnalyzeFallsBackToDpkgQuery(t *testing.T) {
+	orig := RunCommand
+	defer func() { RunCommand = orig }()
+
+	RunCommand = func(name string, args ...string) (string, error) {
+		switch name {
+		case "apt-get":
+			return "Remv libfoo [1.0]\nRemv libbar [2.0]\n", nil
+		case "dpkg-query":
+			return "1024\n2048\n", nil
+		default:
+			return "", fmt.Errorf("unexpected command: %s", name)
+		}
+	}
+
+	c := NewAptOrphanCleaner()
+	res, err := c.Analyze()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.ItemsFound != 2 {
+		t.Errorf("ItemsFound = %d, want 2", res.ItemsFound)
+	}
+	wantBytes := int64((1024 + 2048) * 1024)
+	if res.SpaceSaved != wantBytes {
+		t.Errorf("SpaceSaved = %d, want %d", res.SpaceSaved, wantBytes)
+	}
+}
+
+func TestParseDpkgSizes(t *testing.T) {
+	tests := []struct {
+		name   string
+		output string
+		want   int64
+	}{
+		{name: "valid sizes", output: "100\n250\n", want: 350 * 1024},
+		{name: "ignores blank and invalid lines", output: "\n50\ndpkg-query: error\n-5\n", want: 50 * 1024},
+		{name: "empty", output: "", want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseDpkgSizes(tt.output); got != tt.want {
+				t.Errorf("parseDpkgSizes() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestAptOrphanCleanNoOrphansSkipsSudo(t *testing.T) {
 	orig := RunCommand
 	defer func() { RunCommand = orig }()

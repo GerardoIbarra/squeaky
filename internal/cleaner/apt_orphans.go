@@ -3,6 +3,7 @@ package cleaner
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -22,7 +23,11 @@ func (a *AptOrphanCleaner) Analyze() (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("apt-get autoremove dry-run: %w: %s", err, out)
 	}
-	return parseAptAutoremoveOutput(a.Name(), out), nil
+	res := parseAptAutoremoveOutput(a.Name(), out)
+	if res.ItemsFound > 0 && res.SpaceSaved == 0 {
+		res.SpaceSaved = estimateInstalledSize(res.Details)
+	}
+	return res, nil
 }
 
 func (a *AptOrphanCleaner) Clean() (*Result, error) {
@@ -70,4 +75,34 @@ func parseAptAutoremoveOutput(name, output string) *Result {
 	}
 
 	return r
+}
+
+// estimateInstalledSize queries dpkg-query for the installed size (in KiB) of the given packages.
+// It is best-effort and returns 0 if dpkg-query is unavailable or fails.
+func estimateInstalledSize(pkgs []string) int64 {
+	if len(pkgs) == 0 {
+		return 0
+	}
+	args := append([]string{"-W", "-f=${Installed-Size}\n"}, pkgs...)
+	out, err := RunCommand("dpkg-query", args...)
+	if err != nil && strings.TrimSpace(out) == "" {
+		return 0
+	}
+	return parseDpkgSizes(out)
+}
+
+func parseDpkgSizes(output string) int64 {
+	var totalKiB int64
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		kib, err := strconv.ParseInt(line, 10, 64)
+		if err != nil || kib < 0 {
+			continue
+		}
+		totalKiB += kib
+	}
+	return totalKiB * 1024
 }
