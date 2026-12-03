@@ -40,13 +40,7 @@ func runDry(cmd *cobra.Command, args []string) error {
 		skipSet[s] = true
 	}
 
-	allCleaners := []cleaner.Cleaner{
-		cleaner.NewPacmanCleaner(cfg.PacmanKeep),
-		cleaner.NewOrphanCleaner(),
-		cleaner.NewUserCacheCleaner(cfg.CacheMaxDays),
-		cleaner.NewJournalCleaner(cfg.JournalMaxAge),
-		cleaner.NewTmpCleaner(cfg.TmpMaxDays),
-	}
+	allCleaners := buildCleaners(cfg)
 
 	ui.Banner()
 	ui.DryRunBanner()
