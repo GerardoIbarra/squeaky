@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"bufio"
 	"fmt"
+	"io"
+	"strings"
 
 	"github.com/fatih/color"
 	"github.com/jcstr/squeaky/internal/cleaner"
@@ -76,10 +79,30 @@ func Summary(results []*cleaner.Result, dryRun bool) {
 		fmt.Printf("Would clean ")
 		would.Printf("%d", totalItems)
 		fmt.Print(" items, freeing ~")
-		freeing.Printf("%s\n",cleaner.BytesToHuman(totalBytes))
-		warning.Println("Run `squeaky clean` to execute.")
+		freeing.Printf("%s\n", cleaner.BytesToHuman(totalBytes))
 	} else {
 		success.Printf("Cleaned %d items, freed %s\n",
 			totalItems, cleaner.BytesToHuman(totalBytes))
 	}
+}
+
+// DryRunHint reminds the user how to run the actual cleanup.
+func DryRunHint() {
+	warning.Println("Run `squeaky clean` to execute.")
+}
+
+// Confirm prompts the user with a yes/no question (defaulting to no).
+func Confirm(r io.Reader, prompt string) bool {
+	warning.Printf("%s [y/N]: ", prompt)
+	scanner := bufio.NewScanner(r)
+	if !scanner.Scan() {
+		return false
+	}
+	ans := strings.ToLower(strings.TrimSpace(scanner.Text()))
+	return ans == "y" || ans == "yes"
+}
+
+// Cancelled prints a notice when the user aborts cleanup.
+func Cancelled() {
+	dim.Println("Cleanup cancelled.")
 }
