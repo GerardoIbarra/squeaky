@@ -11,6 +11,9 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.PacmanKeep != 2 {
 		t.Errorf("PacmanKeep = %d, want 2", cfg.PacmanKeep)
 	}
+	if cfg.AptCleanMode != "autoclean" {
+		t.Errorf("AptCleanMode = %q, want %q", cfg.AptCleanMode, "autoclean")
+	}
 	if cfg.CacheMaxDays != 30 {
 		t.Errorf("CacheMaxDays = %d, want 30", cfg.CacheMaxDays)
 	}
@@ -38,6 +41,7 @@ func TestLoadValidFile(t *testing.T) {
 
 	content := []byte(`
 pacman_keep: 3
+apt_clean_mode: "clean"
 cache_max_days: 14
 journal_max_age: "1week"
 tmp_max_days: 3
@@ -54,6 +58,9 @@ skip:
 	}
 	if cfg.PacmanKeep != 3 {
 		t.Errorf("PacmanKeep = %d, want 3", cfg.PacmanKeep)
+	}
+	if cfg.AptCleanMode != "clean" {
+		t.Errorf("AptCleanMode = %q, want %q", cfg.AptCleanMode, "clean")
 	}
 	if cfg.CacheMaxDays != 14 {
 		t.Errorf("CacheMaxDays = %d, want 14", cfg.CacheMaxDays)

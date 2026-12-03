@@ -11,6 +11,7 @@ import (
 // Config holds all user-configurable thresholds.
 type Config struct {
 	PacmanKeep    int      `yaml:"pacman_keep"`
+	AptCleanMode  string   `yaml:"apt_clean_mode"`
 	CacheMaxDays  int      `yaml:"cache_max_days"`
 	JournalMaxAge string   `yaml:"journal_max_age"`
 	TmpMaxDays    int      `yaml:"tmp_max_days"`
@@ -21,6 +22,7 @@ type Config struct {
 func DefaultConfig() *Config {
 	return &Config{
 		PacmanKeep:    2,
+		AptCleanMode:  "autoclean",
 		CacheMaxDays:  30,
 		JournalMaxAge: "2weeks",
 		TmpMaxDays:    7,

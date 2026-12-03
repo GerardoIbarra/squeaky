@@ -1,8 +1,11 @@
 # Squeaky configuration
 # Copy to ~/.config/squeaky/squeaky.yaml
 
-# Number of package versions to keep in pacman cache
+# Number of package versions to keep in pacman cache (Arch Linux)
 pacman_keep: 2
+
+# APT cache clean mode (Debian/Ubuntu): "autoclean" (obsolete .deb only) or "clean" (all cached .deb)
+apt_clean_mode: "autoclean"
 
 # Delete ~/.cache files older than this many days
 cache_max_days: 30
@@ -16,6 +19,7 @@ tmp_max_days: 7
 # Cleaners to skip (by name)
 # skip:
 #   - "Pacman Cache"
+#   - "APT Cache"
 #   - "Orphaned Packages"
 #   - "User Cache"
 #   - "Journal Logs"
