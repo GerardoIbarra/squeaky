@@ -1,0 +1,71 @@
+version: 2
+
+project_name: squeaky
+
+builds:
+  - id: squeaky
+    main: .
+    binary: squeaky
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X github.com/jcstr/squeaky/cmd.version={{.Version}}
+
+archives:
+  - id: squeaky
+    formats:
+      - tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - squeaky.example.yaml
+
+nfpms:
+  - id: squeaky-deb
+    package_name: squeaky
+    file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
+    vendor: jcstr
+    homepage: https://github.com/jcstr/squeaky
+    maintainer: Squeaky Contributors <https://github.com/jcstr/squeaky>
+    description: |-
+      Keep your Linux system squeaky clean.
+      Squeaky finds and removes stale package caches, orphaned packages,
+      old systemd journal logs, and stale temp/cache files safely with
+      a dry-run-first workflow.
+    license: MIT
+    formats:
+      - deb
+    bindir: /usr/bin
+    section: utils
+    priority: optional
+    dependencies:
+      - apt
+      - sudo
+    contents:
+      - src: squeaky.example.yaml
+        dst: /usr/share/doc/squeaky/squeaky.example.yaml
+        file_info:
+          mode: 0644
+      - src: LICENSE
+        dst: /usr/share/doc/squeaky/copyright
+        file_info:
+          mode: 0644
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - Merge pull request
+      - Merge branch
