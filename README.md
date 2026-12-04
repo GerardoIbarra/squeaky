@@ -44,6 +44,14 @@ make clean
 > make clean
 > ```
 
+### From `.deb` package (Debian / Ubuntu)
+
+Download the `.deb` for your architecture (`amd64` or `arm64`) from [GitHub Releases](https://github.com/jcstr/squeaky/releases) and install it with `apt`:
+
+```bash
+sudo apt install ./squeaky_*_amd64.deb
+```
+
 ### From AUR (Arch Linux)
 
 ```
