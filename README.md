@@ -9,14 +9,14 @@
          ▀▀
 ```
 
-## Keep your Arch Linux clean.
+## Keep your Linux system clean.
 
-Squeaky finds and removes stale package caches, orphaned packages, old journal logs, and crusty temp files — safely, with a dry-run-first approach.
+Squeaky finds and removes stale package caches, orphaned packages, old journal logs, and crusty temp files on Arch Linux and Debian-based distros — safely, with a dry-run-first approach.
 
 ## Features
 
-- **Pacman Cache** — removes old package versions (keeps last 2 by default)
-- **Orphaned Packages** — detects and removes packages no longer needed as dependencies
+- **Package Cache** — removes old pacman package versions on Arch (`paccache`, keeps last 2 by default) or cached `.deb` packages on Debian/Ubuntu (`apt-get autoclean` / `clean`)
+- **Orphaned Packages** — detects and removes packages no longer needed as dependencies (`pacman -Qdtq` / `apt-get autoremove`)
 - **User Cache** — cleans `~/.cache` files older than 30 days
 - **Journal Logs** — vacuums systemd journal logs older than 2 weeks
 - **Temp Files** — removes stale `/tmp` files older than 7 days
@@ -31,10 +31,20 @@ Squeaky finds and removes stale package caches, orphaned packages, old journal l
 git clone https://github.com/jcstr/squeaky.git
 cd squeaky
 make build
-sudo make install
+sudo install -Dm755 squeaky /usr/local/bin/squeaky
+make clean
 ```
 
-### From AUR
+> **Note:** Building before `sudo` avoids `go: command not found` on systems where `sudo` resets `PATH` (for example, Debian/Ubuntu with Go installed in `/usr/local/go/bin`).
+>
+> For a user-local install without `sudo` (works for `squeaky dry`; `squeaky clean` needs `squeaky` on root's `PATH`):
+> ```bash
+> make build
+> install -Dm755 squeaky ~/.local/bin/squeaky
+> make clean
+> ```
+
+### From AUR (Arch Linux)
 
 ```
 paru -S squeaky
@@ -46,11 +56,17 @@ paru -S squeaky
 # See what would be cleaned (dry-run, safe)
 squeaky dry
 
-# Actually clean
+# Actually clean (shows preview and asks for confirmation)
 squeaky clean
 
-# Skip specific cleaners
-squeaky clean --skip "Pacman Cache,Journal Logs"
+# Clean without confirmation prompt
+squeaky clean -y
+
+# Skip specific cleaners (e.g. "Pacman Cache" on Arch, "APT Cache" on Debian/Ubuntu)
+squeaky clean --skip "APT Cache,Journal Logs"
+
+# Try without installing
+go run . dry
 
 # Verbose output (show individual files)
 squeaky dry -v
@@ -75,8 +91,8 @@ See [`squeaky.example.yaml`](squeaky.example.yaml) for all options.
 
 ## Requirements
 
-- Arch Linux
-- `pacman-contrib` (for `paccache`)
+- **Arch Linux** (or derivatives): `pacman-contrib` (for `paccache`)
+- **Debian / Ubuntu** (or derivatives): `apt-get`
 - `sudo` (for system-level cleanup)
 
 ## License

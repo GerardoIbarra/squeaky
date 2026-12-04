@@ -13,10 +13,12 @@ import (
 	"github.com/jcstr/squeaky/internal/ui"
 )
 
+var assumeYes bool
+
 var cleanCmd = &cobra.Command{
 	Use:   "clean",
 	Short: "Actually clean your system",
-	Long:  "Remove stale packages, caches, logs, and temp files. Prompts for sudo if needed.",
+	Long:  "Preview what will be cleaned, ask for confirmation, and remove stale packages, caches, logs, and temp files. Prompts for sudo if needed.",
 	RunE:  runClean,
 }
 
@@ -25,20 +27,12 @@ func init() {
 		`cleaners to skip (e.g., --skip "Pacman Cache,Journal Logs")`)
 	cleanCmd.Flags().BoolVarP(&verbose, "verbose", "v", false,
 		"show individual file details")
+	cleanCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false,
+		"skip confirmation prompt")
 	rootCmd.AddCommand(cleanCmd)
 }
 
 func runClean(cmd *cobra.Command, args []string) error {
-	// If not root, re-exec with sudo (prompts for password)
-	if os.Geteuid() != 0 {
-		binary, err := exec.LookPath("sudo")
-		if err != nil {
-			return fmt.Errorf("sudo not found: %w", err)
-		}
-		sysArgs := append([]string{"sudo"}, os.Args...)
-		syscall.Exec(binary, sysArgs, os.Environ())
-	}
-
 	cfg, err := config.Load(cfgFile)
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
@@ -52,52 +46,61 @@ func runClean(cmd *cobra.Command, args []string) error {
 		skipSet[s] = true
 	}
 
-	allCleaners := []cleaner.Cleaner{
-		cleaner.NewPacmanCleaner(cfg.PacmanKeep),
-		cleaner.NewOrphanCleaner(),
-		cleaner.NewUserCacheCleaner(cfg.CacheMaxDays),
-		cleaner.NewJournalCleaner(cfg.JournalMaxAge),
-		cleaner.NewTmpCleaner(cfg.TmpMaxDays),
-	}
+	allCleaners := buildCleaners(cfg)
 
-	ui.Banner()
+	if !assumeYes {
+		ui.Banner()
+		preview := runCleaners(allCleaners, skipSet, true)
+		ui.Summary(preview, true)
 
-	var results []*cleaner.Result
-
-	for _, c := range allCleaners {
-		if skipSet[c.Name()] {
-			results = append(results, &cleaner.Result{
-				Name:       c.Name(),
-				Skipped:    true,
-				SkipReason: "skipped by user",
-			})
-			continue
+		if !hasCleanableItems(preview) {
+			return nil
 		}
 
-		ui.Header(c.Name())
+		if !ui.Confirm(os.Stdin, "Proceed with cleanup?") {
+			ui.Cancelled()
+			return nil
+		}
+		fmt.Println()
+	}
 
-		var result *cleaner.Result
-		result, err = c.Clean()
-
+	// If not root, re-exec with sudo (prompts for password).
+	// Pass --yes so the elevated process does not prompt a second time.
+	if os.Geteuid() != 0 {
+		binary, err := exec.LookPath("sudo")
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "    error: %v\n", err)
-			results = append(results, &cleaner.Result{
-				Name:  c.Name(),
-				Error: err,
-			})
-			continue
+			return fmt.Errorf("sudo not found: %w", err)
 		}
-
-		ui.PrintResult(result)
-		if verbose && len(result.Details) > 0 {
-			for _, d := range result.Details {
-				fmt.Printf("      %s\n", d)
-			}
+		if err := syscall.Exec(binary, buildSudoArgs(os.Args, assumeYes), os.Environ()); err != nil {
+			return fmt.Errorf("exec sudo: %w", err)
 		}
-
-		results = append(results, result)
 	}
+
+	if assumeYes {
+		ui.Banner()
+	}
+
+	results := runCleaners(allCleaners, skipSet, false)
 
 	ui.Summary(results, false)
 	return nil
+}
+
+func hasCleanableItems(results []*cleaner.Result) bool {
+	for _, r := range results {
+		if !r.Skipped && r.Error == nil && r.ItemsFound > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func buildSudoArgs(origArgs []string, alreadyYes bool) []string {
+	sysArgs := make([]string, 0, len(origArgs)+2)
+	sysArgs = append(sysArgs, "sudo")
+	sysArgs = append(sysArgs, origArgs...)
+	if !alreadyYes {
+		sysArgs = append(sysArgs, "--yes")
+	}
+	return sysArgs
 }
